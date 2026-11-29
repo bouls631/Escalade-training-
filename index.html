@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d12">
-<meta name="description" content="Programme d'entraînement escalade : voie max le mardi, volume le jeudi, doigts et 1RM le vendredi, niveau réglable de 5b à 8a.">
+<meta name="description" content="Programme d'entraînement escalade : deux jours de salle par semaine (mardi, jeudi), séances à la maison, niveau réglable de 5b à 8a.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Escalade">
@@ -569,61 +569,28 @@ const PHASES = {
 const phase = () => currentWeek <= 4 ? '1-4' : currentWeek <= 8 ? '5-8' : '9-12';
 const deload = () => currentWeek % 4 === 0;
 const vol = c => deload() ? Math.max(2, c.vol - 2) : c.vol;
+const vol2 = c => Math.max(2, vol(c) - 1);      // deuxième séance de salle : on garde sous contrôle
 
 function fingerSets() { return Math.max(2, cfg().d >= 3 ? 6 : 5) - (deload() ? 1 : 0); }
 function fingerWork() { return phase() === '9-12' ? 5 : 7; }
 function fingerRest() { return phase() === '9-12' ? 55 : 53; }
 
-const maxVoies = c => Math.max(2, vol(c) - 2);   // mardi : peu de voies, plus d'intensité
-
 const PLAN = [
     {
-        d: 'Lun', icon: '💪', name: 'Blocage et gainage allégés', kind: 'maison',
-        brief: () => "Pas de fingerboard aujourd'hui : blocage et gainage sans charger les doigts au max, pour arriver frais à la voie max de mardi. Le blocage lesté reste à 0 kg tant que 10 s au PDC ne sont pas tenues.",
-        items: () => [
-            { t: 'Blocage 1 bras 90°', d: homeSets() + ' × 5 s', sets: homeSets(), reps: 5, rest: homeRest(0),
-              p: [['Côtés','Droit + gauche'],['Repos', fmt(homeRest(0))]],
-              n: "Aide-toi de l'autre bras pour te placer et gaine tout le corps pour rester droit. Si ça ne tient pas, reste en 2 bras lesté au poids de ton 1RM." },
-            { t: 'Front lever 1/4', d: homeSets() + ' × 15 s', sets: homeSets(), reps: 15, rest: homeRest(1),
-              p: [['Position','1/4'],['Objectif','30 s']],
-              n: "Garde l'alignement cheville, hanche, épaules. Si tu tiens plus de 30 s, passe en 1/2 après 5 min de repos." },
-            { t: 'Dips aux anneaux', d: '3 × 3', sets: deload() ? 2 : 3, reps: 3, rest: homeRest(2),
-              p: [['Reps','3'],['Coudes','Près du corps']],
-              n: 'Léger : 3 reps propres par série, sans monter en gamme. On ne pré-fatigue pas la poussée avant la voie max.' }
+        d: 'Lun', icon: '🖐️', name: 'Force de doigts', kind: 'force',
+        brief: c => `Les doigts récupèrent en 48 h : on construit la force aujourd'hui pour l'exploiter sur le mur mardi et jeudi. Objectif ${c.grade} : ${c.holdLabel.toLowerCase()}, ${c.lest.toLowerCase()}.`,
+        items: c => [
+            { t: 'Mise en route des doigts', d: '10 min', p: [['Séries','2'],['Travail','5s'],['Repos','55s']],
+              n: 'Suspens bras tendus, tempo lent. On réveille le tendon avant de charger, et on ne prend jamais à deux doigts si ça tire.' },
+            { t: 'Protocole fingerboard', d: fingerSets() + ' × ' + fingerWork() + 's', p: [['Prise', c.holdLabel],['Lest', c.lest]],
+              n: 'Tu termines chaque série avec la même qualité que la première. Si la suspension se déforme, la série est finie.' },
+            { t: 'Main et avant-bras', d: '8 min', p: [['Exercices','Front pulls'],['Séries','3 × 15 s']],
+              n: 'Poignets ouverts, jamais de flexion. Étirement 30 s par doigt à la fin.' }
         ]
     },
     {
-        d: 'Mar', icon: '🎯', name: 'Voie max', kind: 'mur',
-        brief: c => {
-            const w = weakProfile();
-            return `Premier jour de salle : la voie max, ${maxVoies(c)} voies seulement et ${c.tries} essais par voie. Le fingerboard est à trois jours d'ici, tu peux donner le maximum.`
-                + (w ? ` <b>Priorité ${w.p.toLowerCase()}</b> (${w.f} % de flash sur ${w.n} voies).` : '');
-        },
-        items: c => {
-            const w = weakProfile();
-            return [
-            { t: 'Activation', d: '15 min', p: [['Progression', c.easy + ' → ' + c.cruise + ' → ' + c.grade]],
-              n: 'Dernière voie à allure soutenue mais contrôlée. C\'est ici que tu prépares le mental pour les essais.' },
-            { t: 'Essais max', d: '45 min', p: [['Cotation', c.grade],['Voies', maxVoies(c)],['Essais', c.tries],['Priorité', w ? w.p : 'Varier']],
-              n: 'Tes essais de pointe sur peu de voies, sur des profils différents : verticale, dévers, dalle, toit. Note où et pourquoi tu échoues.' },
-            { t: 'Work ciblé', d: '30 min', p: [['Méthode','Par séquences'],['Reps','3-4 par crux']],
-              n: 'Prends la voie qui t\'a le plus accroché et travaille les passages difficiles en partant de la prise juste avant le crux.' }
-            ];
-        }
-    },
-    {
-        d: 'Mer', icon: '😴', name: 'Repos complet', kind: 'repos',
-        brief: () => "Mercredi, repos total : c'est la coupure entre la voie max et le volume. Pas de salle, pas de musculation, pas de doigts.",
-        items: () => [
-            { t: 'Marche tranquille', d: '20 min', p: [['Objectif','Circulation']],
-              n: 'Pas de grimpe, pas de musculation. Juste du mouvement.' },
-            { t: 'Sommeil', d: '8 h', p: [['Récupération','Tendons, système nerveux']],
-              n: "C'est pendant ces heures que le travail des doigts du vendredi devient de la force sur le mur." }
-        ]
-    },
-    {
-        d: 'Jeu', icon: '🏔️', name: 'Volume', kind: 'mur',
-        brief: c => `Deuxième jour de salle, 48 h après la voie max : ${vol(c) + 1} voies à la cotation cible, sans chercher la performance. C'est ce volume qui construit l'endurance.`,
+        d: 'Mar', icon: '🏔️', name: 'Technique et lecture', kind: 'mur',
+        brief: c => `Premier jour de salle de la semaine : c'est ici que passe le volume, ${vol(c) + 1} voies à la cotation cible. Tu as reposé deux jours, tu peux enchaîner — mais rien de plus rapide que ce que tu contrôles.`,
         items: c => [
             { t: 'Échauffement progressif', d: '20 min', p: [['Intensité','50-60 %'],['Cotation', c.easy + ' → ' + c.cruise]],
               n: 'Deux voies en lead ou moulinette, mouvements fluides, respiration contrôlée, étirements dynamiques entre chaque voie.' },
@@ -636,17 +603,55 @@ const PLAN = [
         ]
     },
     {
-        d: 'Ven', icon: '🖐️', name: 'Doigts + 1RM', kind: 'force',
-        brief: () => "Pas de salle le vendredi : fingerboard et 1RM, à trois jours de la voie max. Le chrono enchaîne les séries et note le poids utilisé.",
-        items: c => [
-            { t: 'Protocole fingerboard', d: fingerSets() + ' × ' + fingerWork() + 's', p: [['Prise', c.holdLabel],['Lest', c.lest]],
-              n: 'Tu termines chaque série avec la même qualité que la première. Si la suspension se déforme, la série est finie.' },
-            { t: '3 doigts tendus', d: '4 × 5 s', p: [['Lest','Poids du corps'],['Repos','2 à 5 min']],
-              n: 'Suspension sur 20 mm en 3 doigts tendus, épaules engagées et bras tendus. Charge de référence de ton bilan : 0 kg.' },
-            { t: 'Traction lestée 1RM', d: '5 essais', p: [['Lest','+25 kg'],['Repos','2 à 5 min']],
-              n: 'Un seul essai chargé à chaque fois, vitesse maximale et 1 s de verrouillage en haut. +25 kg est la charge de ton bilan.' },
-            { t: '5"On/5"Off 20 mm', d: '2 séries', p: [['Reps','5 → 8'],['Arrêt','6 min max']],
-              n: '1 rep = 5 s de suspension + 5 s de repos. Tu pars de 5 reps au bilan ; arrête la série à 6 min.' }
+        d: 'Mer', icon: '☀️', name: 'Récupération active', kind: 'recup',
+        brief: () => "C'est une séance, pas une pause. Tendons et système nerveux récupèrent ici : c'est ce qui fabrique les progrès de jeudi.",
+        items: () => [
+            { t: 'Mobilité hanches et épaules', d: '20 min', p: [['Exercices','90/90, cercles'],['Séries','2 × 8']],
+              n: "Insistance sur la rotation interne d'épaule et la mobilité de hanche : c'est là que se perd la puissance sur dévers et sur dalle." },
+            { t: 'Préhension douce', d: '10 min', p: [['Type','Main ouverte'],['Suspension','Aucune']],
+              n: 'Mains ouvertes sur les volumes, doigts relâchés. On garde le tendon souple sans jamais le charger.' },
+            { t: 'Marche', d: '30 min', p: [['Rythme','Zone 1'],['Test','Tu peux parler']],
+              n: 'Suffisant pour faire monter le volume sans taxer les tendons.' }
+        ]
+    },
+    {
+        d: 'Jeu', icon: '🏔️', name: 'Performance et flash', kind: 'mur',
+        brief: c => {
+            const w = weakProfile();
+            return `Deuxième jour de salle, 48 h après le mardi : moins de volume, plus d'intention. Objectif flash ${c.grade} en ${c.tries} essais par voie.`
+                + (w ? ` <b>Priorité ${w.p.toLowerCase()}</b> (${w.f} % de flash sur ${w.n} voies).` : '');
+        },
+        items: c => {
+            const w = weakProfile();
+            const v = vol2(c);
+            return [
+            { t: 'Activation', d: '15 min', p: [['Progression', c.easy + ' → ' + c.cruise + ' → ' + c.grade]],
+              n: 'Dernière voie à allure soutenue mais contrôlée. C\'est ici que tu prépares le mental pour les essais.' },
+            { t: 'Essais flash', d: '45 min', p: [['Cotation', c.grade],['Voies', v],['Priorité', w ? w.p : 'Varier']],
+              n: 'Une tentative par voie, sur des profils différents : verticale, dévers, dalle, toit. Note où et pourquoi tu échoues.' },
+            { t: 'Work ciblé', d: '30 min', p: [['Méthode','Par séquences'],['Reps','3-4 par crux']],
+              n: 'Prends la voie qui t\'a le plus accroché et travaille les passages difficiles en partant de la prise juste avant le crux.' },
+            { t: 'Volume pump', d: '15 min', p: [['Cotation', c.cruise],['Voies', v],['Repos','3 min max']],
+              n: 'Juste assez pour finir en pompant. On sort de la salle avant de se casser : c\'est la dernière séance de grimpe de la semaine.' }
+            ];
+        }
+    },
+    {
+        d: 'Ven', icon: '🏠', name: 'Force à la maison', kind: 'maison',
+        brief: () => `Pas de salle le vendredi : on construit le corps en dehors du mur — anneaux, pompes et gainage. ${homeSets()} séries par exercice, le chrono enchaîne les repos tout seul.`,
+        items: () => [
+            { t: 'Tractions aux anneaux', d: '12 min', sets: homeSets(), reps: 6, rest: homeRest(0),
+              p: [['Séries', homePull()],['Repos', fmt(homeRest(0))]],
+              n: 'Descente lente sur 3 secondes, pas de balancement. Sur anneaux c\'est plus dur qu\'ailleurs : 6 reps propres suffisent, corps incliné vers l\'avant ou pieds en l\'air pour alléger. Dès que la suspension se casse, on repasse à 4.' },
+            { t: 'Pompes', d: '8 min', sets: homeSets(), reps: 12, rest: homeRest(1),
+              p: [['Séries', homePush()],['Repos', fmt(homeRest(1))],['Poignets', 'Neutres']],
+              n: 'Corps en ligne, coudes à 45 degrés, amplitude complète. Si c\'est facile, ralentis la descente sur 3 secondes.' },
+            { t: 'Dips aux anneaux', d: '6 min', sets: homeSets(), reps: 6, rest: homeRest(2),
+              p: [['Séries', homeDip()],['Repos', fmt(homeRest(2))],['Coudes', 'Près du corps']],
+              n: "Bras tendus, épaules basses, on ne descend pas sous 90° si la NUQUE craque. Trop dur : 3 reps par série, ou pieds au sol pour pousser." },
+            { t: 'Gainage', d: '5 min', sets: deload() ? 2 : 3, reps: 30, rest: homeRest(3),
+              p: [['Séries', homeCore()],['Repos', fmt(homeRest(3))],['Exercice', 'Hollow body']],
+              n: 'Gainage profond, pas juste des abdos. C\'est la tension corporelle qui te fait tenir en dévers.' }
         ]
     },
     {
@@ -662,37 +667,31 @@ const PLAN = [
         ]
     },
     {
-        d: 'Dim', icon: '🖐️', name: 'Endurance des doigts', kind: 'maison',
-        brief: () => "Dimanche, le J3 : endurance des doigts et volume de tirage. Le chrono enchaîne les séries avec 10 min de repos entre chacune.",
+        d: 'Dim', icon: '😴', name: 'Repos complet', kind: 'repos',
+        brief: () => 'Le repos fait partie du programme. Si tes doigts restent raides au réveil au-delà de 10 minutes, allonge la semaine : ne supprime pas le repos.',
         items: () => [
-            { t: 'Traction cluster', d: Math.max(2, homeSets() - 1) + ' × 10 reps', sets: Math.max(2, homeSets() - 1), reps: 10, rest: 600,
-              p: [['Reps','10 → 20'],['Repos','10 min']],
-              n: '20 reps max par série. Si tu passes 20 reps, 10 min de repos puis +5 kg de charge ajoutée.' },
-            { t: '7"On/3"Off 20 mm', d: Math.max(2, homeSets() - 1) + ' × 3 reps', sets: Math.max(2, homeSets() - 1), reps: 3, rest: 600,
-              p: [['Reps','3 → 6'],['Repos','10 min']],
-              n: '1 rep = 7 s de suspension + 3 s de repos. Arrêt à 24 reps, puis 10 min de repos et +5 kg.' },
-            { t: '3"On/3"Off (90 % 1RM)', d: Math.max(2, homeSets() - 1) + ' × 7 reps', sets: Math.max(2, homeSets() - 1), reps: 7, rest: 600,
-              p: [['Lest','+13,5 kg'],['Repos','10 min']],
-              n: '1RM traction = 90 + 25 kg ; 90 % = 103,5 kg, soit +13,5 kg de lest. Tu pars de 7 reps au bilan.' }
+            { t: 'Marche tranquille', d: '20 min', p: [['Objectif','Circulation']],
+              n: 'Pas de grimpe, pas de musculation. Juste du mouvement.' },
+            { t: 'Sommeil', d: '8 h', p: [['Récupération','Tendons, système nerveux']],
+              n: 'C\'est pendant ces heures que le fingerboard se transforme en force sur le mur.' }
         ]
     }
 ];
 
+function homePull() { return homeSets() + ' × 6'; }
+function homePush() { return homeSets() + ' × 12'; }
+function homeDip() { return homeSets() + ' × 6'; }
+function homeCore() { return deload() ? '2 × 30 s' : '3 × 30 s'; }
 function homeSets() { return Math.max(2, cfg().strengthSets - (deload() ? 1 : 0)); }
-const HOME_REST = [120, 90, 90];            // blocage, front lever, dips
+const HOME_REST = [120, 90, 90, 45];        // tractions, pompes, dips anneaux, gainage
+const HOME_WORK = [25, 25, 20, 30];
 function homeRest(n) { return HOME_REST[n] + Math.max(0, cfg().d) * (n === 0 ? 15 : 5); }
-
-/* Le chrono maison suit la séance du jour (lundi ou dimanche), plus un jour fixe. */
-function timedItems() {
-    const d = PLAN[currentDay - 1];
-    return d ? d.items(cfg()).filter(it => it.sets) : [];
-}
 function homeMinutes() {
-    const items = timedItems();
+    const items = PLAN[4].items(cfg());
     let s = 0;
     items.forEach((it, i) => {
         for (let k = 1; k <= it.sets; k++) {
-            s += it.reps;
+            s += HOME_WORK[i];
             if (k < it.sets || i < items.length - 1) s += it.rest;
         }
         s += 60;                             // transition entre exercices
@@ -714,7 +713,7 @@ function seqFinger() {
 }
 
 function seqHome() {
-    const items = timedItems();
+    const items = PLAN[4].items(cfg());
     const seq = [];
     items.forEach((it, i) => {
         for (let s = 1; s <= it.sets; s++) {
@@ -815,7 +814,7 @@ function render() {
 
     document.getElementById('coachLine').innerHTML =
         `Tu travailles <b>${c.grade}</b> : échauffement ${c.easy}, rythme ${c.cruise}.<br>` +
-        `${c.tries} essais max le mardi, ${c.vol} voies de volume le jeudi, doigts ${c.holdLabel.toLowerCase()} avec ${c.lest.toLowerCase()} le vendredi.<br>` +
+        `${c.vol} voies par séance de mur, ${c.tries} essais le jeudi, doigts ${c.holdLabel.toLowerCase()} avec ${c.lest.toLowerCase()}.<br>` +
         `<b>${ph.name}</b> — ${deload() ? 'semaine de décharge, volume réduit.' : 'charge ' + c.charge + '.'}`;
     document.getElementById('phaseText').textContent = ph.text(c);
     document.getElementById('stGoals').textContent = ph.text(c);
@@ -1251,7 +1250,7 @@ function startFinger() {
         fingerCtl = null;
         document.getElementById('fPhase').textContent = 'Séance terminée';
         logFinger();
-        if (chronoFor() === 'finger') finishDay();
+        if (currentDay === 1) finishDay();
         renderToday();
     });
 }
@@ -1271,7 +1270,7 @@ function startHome() {
         homeCtl = null;
         document.getElementById('hPhase').textContent = 'Séance terminée';
         document.getElementById('hTimer').textContent = '✓';
-        if (chronoFor() === 'home') finishDay();
+        if (currentDay === 5) finishDay();
         renderToday();
     });
 }

@@ -1,4 +1,4 @@
-const CACHE = 'escalade-pro-v10';
+const CACHE = 'escalade-pro-v9';
 const ASSETS = [
     './',
     './index.html',

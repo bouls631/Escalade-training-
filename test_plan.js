@@ -36,7 +36,7 @@ global.confirm = () => true;
 
 const api = {};
 new Function('api', code + [
-    'api.get = () => ({ GRADES, PLAN, SETUP, DAYS, cfg, phase, deload, vol, maxVoies, fingerSets, fingerWork, fingerRest, homeSets, homeRest, homeMinutes, seqFinger, seqHome, autoWeek, syncWeek, weakProfile, profileStats, profileTable, coachVerdict, cycleRate, fingerBest, currentWeek: () => currentWeek });',
+    'api.get = () => ({ GRADES, PLAN, SETUP, DAYS, cfg, phase, deload, vol, vol2, fingerSets, fingerWork, fingerRest, homeSets, homeRest, homeMinutes, seqFinger, seqHome, autoWeek, syncWeek, weakProfile, profileStats, profileTable, coachVerdict, cycleRate, fingerBest, currentWeek: () => currentWeek });',
     'api.render = () => render();',
     'api.setLevel = n => setLevel(n);',
     'api.day = (n, from) => pickDay(n, from);',
@@ -115,29 +115,25 @@ assert.strictEqual(f.length, G.fingerSets() * 3 - 1, 'il manque une phase dans l
 assert.ok(!f.some(p => p.t.includes('Mise en place') && p.d !== G.SETUP), 'toutes les mises en place durent 10 s');
 console.log('ok — fingerboard : mise en place ' + G.SETUP + ' s avant chaque série (' + f.length + ' phases)');
 
-/* ---------- voie max mardi, volume jeudi, repos mercredi ---------- */
+/* ---------- deux jours de salle seulement : mardi et jeudi ---------- */
 const mur = G.PLAN.map((d, i) => ({ day: G.DAYS[i], kind: d.kind })).filter(x => x.kind === 'mur');
 assert.deepStrictEqual(mur.map(x => x.day), ['Mardi', 'Jeudi'], 'les seules séances de salle doivent être mardi et jeudi');
-assert.strictEqual(G.PLAN[0].name.startsWith('Blocage'), true, 'le lundi doit être un blocage allégé');
-assert.strictEqual(G.PLAN[2].kind, 'repos', 'le mercredi doit être un repos complet');
-assert.strictEqual(G.PLAN[4].kind, 'force', 'le vendredi doit porter le fingerboard et le 1RM');
-assert.strictEqual(G.PLAN[6].name, 'Endurance des doigts', 'le dimanche doit être le J3');
-assert.ok(G.PLAN[5].name.includes('Endurance'), 'le samedi doit rester de l\'endurance douce');
-const maison = G.PLAN[0].items(G.cfg());
-assert.ok(maison.every(it => !/barre|chaise/i.test(it.t + it.n)), 'la séance du lundi ne doit dépendre ni d\'une barre ni d\'une chaise');
-assert.ok(maison.filter(it => /anneaux/i.test(it.t)).length >= 1, 'les dips aux anneaux remplacent les dips sur chaise');
+assert.strictEqual(G.PLAN.filter(d => d.kind === 'maison').length, 2, 'vendredi et samedi doivent être des séances à la maison');
+assert.ok(G.PLAN[5].name.includes('Endurance'), 'le samedi doit être de l\'endurance à la maison');
+const maison = G.PLAN[4].items(G.cfg());
+assert.ok(maison.every(it => !/barre|chaise/i.test(it.t + it.n)), 'la séance du vendredi ne doit dépendre ni d\'une barre ni d\'une chaise');
+assert.ok(maison.filter(it => /anneaux/i.test(it.t)).length >= 2, 'les anneaux doivent remplacer la barre et les dips sur chaise');
 assert.ok(maison.every(it => it.t.length && it.rest >= 45), 'chaque exercice maison doit être complet');
 api.setLevel(5);
 api.start(iso(new Date()));
-api.day(1);
-assert.ok(G.maxVoies(G.cfg()) < G.vol(G.cfg()), 'la voie max doit avoir moins de voies que le volume du jeudi');
-assert.ok(G.PLAN[1].items(G.cfg())[1].p.some(p => /^[\d]+$/.test(String(p[1]))), 'la voie max garde un nombre de voies');
-console.log('ok — voie max mardi, volume jeudi, repos mercredi, doigts vendredi (' +
-    G.maxVoies(G.cfg()) + ' voies mardi, ' + (G.vol(G.cfg()) + 1) + ' jeudi)');
+assert.ok(G.vol2(G.cfg()) < G.vol(G.cfg()), 'le jeudi doit être plus léger que le mardi');
+assert.ok(G.PLAN[1].items(G.cfg())[1].p.some(p => /^[\d]+$/.test(String(p[1]))), 'la lecture de voie garde le volume du mardi');
+console.log('ok — salle mardi et jeudi uniquement, vendredi et samedi à la maison (' +
+    G.vol(G.cfg()) + ' voies mardi, ' + G.vol2(G.cfg()) + ' jeudi)');
 
 /* ---------- séquence de la séance maison ---------- */
 const r = G.seqHome();
-const items = G.PLAN[0].items(G.cfg());
+const items = G.PLAN[4].items(G.cfg());
 const waits = r.filter(p => p.k === 'wait');
 const counts = r.filter(p => p.k === 'count');
 assert.strictEqual(waits.length, items.reduce((n, it) => n + it.sets, 0), 'un passage par série');
@@ -148,8 +144,8 @@ items.forEach(it => {
 });
 assert.ok(counts.every(p => p.float), 'chaque repos doit afficher le chrono flottant');
 assert.ok(G.homeMinutes() > 10, 'durée de séance maison incohérente');
-console.log('ok — séance maison : ' + waits.length + ' séries, ' + counts.length + ' repos (blocage ' +
-    G.homeRest(0) + ' s, front lever ' + G.homeRest(1) + ' s), environ ' + G.homeMinutes() + ' min');
+console.log('ok — séance maison : ' + waits.length + ' séries, ' + counts.length + ' repos (tractions ' +
+    G.homeRest(0) + ' s, pompes ' + G.homeRest(1) + ' s), environ ' + G.homeMinutes() + ' min');
 
 /* ---------- force de doigt ---------- */
 localStorage.removeItem('climbingFinger');
@@ -180,8 +176,8 @@ localStorage.setItem('climbingRoutes', JSON.stringify([
 assert.strictEqual(G.weakProfile().p, 'Dévers', 'le profil le moins flashé doit être désigné');
 assert.strictEqual(G.weakProfile().f, 0);
 assert.strictEqual(G.profileStats().length, 2, 'les deux profils doivent être comptés');
-assert.ok(G.PLAN[1].brief(G.cfg()).includes('dévers'), 'le brief du mardi doit citer la priorité');
-assert.ok(G.PLAN[1].items(G.cfg())[1].p.some(p => p[1] === 'Dévers'), 'les essais max doivent prioriser le profil faible');
+assert.ok(G.PLAN[3].brief(G.cfg()).includes('dévers'), 'le brief du jeudi doit citer la priorité');
+assert.ok(G.PLAN[3].items(G.cfg())[1].p.some(p => p[1] === 'Dévers'), 'les essais flash doivent prioriser le profil faible');
 assert.ok(G.profileTable().includes('Dévers'), 'le bilan doit lister les taux par profil');
 api.render();
 assert.ok(els.stProfiles.innerHTML.includes('Dévers'), 'la carte bilan doit afficher les profils');
@@ -190,7 +186,7 @@ localStorage.setItem('climbingRoutes', JSON.stringify([
     { name: 'b', grade: '6c', profile: 'Toit', status: 'fail', date: new Date().toISOString() }
 ]));
 assert.strictEqual(G.weakProfile(), null, 'un seul profil ne permet pas de conclure');
-console.log('ok — profil faible : désigné seulement avec 2 profils et 2 voies chacun, priorisé au mardi');
+console.log('ok — profil faible : désigné seulement avec 2 profils et 2 voies chacun, priorisé au jeudi');
 
 /* ---------- coach ---------- */
 const routesAt = (statuses, grade = '6c', days = 4) => statuses.map((status, i) => ({
@@ -273,7 +269,7 @@ G.PLAN.forEach(day => day.items(G.cfg()).forEach(it => {
     if (api.toSec(it.d) > 0) cliquables++;
     it.p.forEach(([k, v]) => { if (api.toSec(v) > 0) cliquables++; });
 }));
-assert.ok(cliquables >= 25, 'les durées du programme doivent être cliquables (' + cliquables + ')');
+assert.ok(cliquables > 25, 'les durées du programme doivent être cliquables (' + cliquables + ')');
 
 api.restAdj(1);
 assert.strictEqual(els.restVal.textContent, '3:30', 'le chrono doit se rallonger');
@@ -283,20 +279,18 @@ assert.strictEqual(els.restVal.textContent, '2:30', 'le chrono doit se raccourci
 console.log('ok — chrono : ' + cliquables + ' durées du programme lançables et modifiables');
 
 /* ---------- le chrono vit sur la page du jour ---------- */
-assert.strictEqual(api.chrono(1), 'home', 'le lundi doit afficher le chrono maison (blocage)');
-assert.strictEqual(api.chrono(5), 'finger', 'le vendredi doit afficher le chrono doigts');
-assert.strictEqual(api.chrono(7), 'home', 'le dimanche doit afficher le chrono maison (J3)');
-[2, 3, 4, 6].forEach(d => {
+assert.strictEqual(api.chrono(1), 'finger', 'le lundi doit afficher le chrono doigts');
+assert.strictEqual(api.chrono(5), 'home', 'le vendredi doit afficher le chrono maison');
+[2, 3, 4, 6, 7].forEach(d => {
     assert.strictEqual(api.chrono(d), null, 'aucun chrono le ' + G.DAYS[d - 1]);
 });
-api.day(1);
 assert.ok(G.seqFinger().length > 1 && G.seqHome().length > 1, 'les deux séquences doivent exister');
 
 const shown = id => !els[id].classList.has('hidden');
 api.day(1);
-assert.ok(shown('todayHome') && !shown('todayFinger'), 'le lundi montre le chrono blocage');
+assert.ok(shown('todayFinger') && shown('todayFingerLog') && !shown('todayHome'), 'le lundi montre le chrono doigts');
 api.day(5);
-assert.ok(shown('todayFinger') && shown('todayFingerLog') && !shown('todayHome'), 'le vendredi montre le chrono doigts');
+assert.ok(shown('todayHome') && !shown('todayFinger'), 'le vendredi montre le chrono maison');
 api.day(3);
 assert.ok(!shown('todayFinger') && !shown('todayHome'), 'aucun chrono le mercredi');
 assert.strictEqual(els.vForce, undefined, 'l\'onglet Force doit être supprimé : tout est dans l\'onglet Auj.');
